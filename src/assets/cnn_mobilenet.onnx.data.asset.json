@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "asset_id": "86ed5d45-d421-46fd-a751-14aca7c7b382",
+  "project_id": "c10c03ff-aa1f-41e1-bb46-c9196b74d47d",
+  "url": "/__l5e/assets-v1/86ed5d45-d421-46fd-a751-14aca7c7b382/cnn_mobilenet.onnx.data",
+  "r2_key": "a/v1/c10c03ff-aa1f-41e1-bb46-c9196b74d47d/86ed5d45-d421-46fd-a751-14aca7c7b382/cnn_mobilenet.onnx.data",
+  "original_filename": "cnn_mobilenet.onnx.data",
+  "size": 8850944,
+  "content_type": "application/octet-stream",
+  "created_at": "2026-10-21T01:48:02Z"
+}
