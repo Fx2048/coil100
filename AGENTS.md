@@ -8,3 +8,4 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+- Experiment metrics live in src/lib/experiment.ts (single source for charts/tests); ONNX model runs client-side via dynamically imported onnxruntime-web with wasm from jsDelivr, so it never enters SSR.
