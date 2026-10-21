@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "@/components/SiteNav";
-import { CLASSES, CLASS_INFO, CONFUSION } from "@/lib/experiment";
+import { CLASSES, CLASS_INFO, CONFUSION, type ConfKey } from "@/lib/experiment";
 import { EXAMPLES } from "@/lib/examples";
 
 export const Route = createFileRoute("/confusion")({
@@ -17,11 +17,13 @@ export const Route = createFileRoute("/confusion")({
 });
 
 function Confusion() {
-  const [key, setKey] = useState("clasico_B");
+  const [key, setKey] = useState<ConfKey>("clasico_B");
   const [cell, setCell] = useState<[number, number] | null>([4, 1]);
   const { matrix, title } = CONFUSION[key];
   const max = Math.max(...matrix.flat());
-  const rowSum = (i: number) => matrix[i].reduce((a, b) => a + b, 0);
+  const rowSum = (i: number) => (matrix[i] ?? []).reduce((a, b) => a + b, 0);
+  const at = (i: number, j: number) => matrix[i]?.[j] ?? 0;
+  const cls = (i: number) => CLASSES[i]!;
 
   return (
     <div>
@@ -33,7 +35,7 @@ function Confusion() {
         {Object.entries(CONFUSION).map(([k, v]) => (
           <button
             key={k}
-            onClick={() => { setKey(k); setCell(null); }}
+            onClick={() => { setKey(k as ConfKey); setCell(null); }}
             className={`rounded border px-3 py-1.5 text-sm ${key === k ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground"}`}
           >
             {v.title}
@@ -49,7 +51,7 @@ function Confusion() {
             {CLASSES.map((c) => <div key={c} className="pb-1 text-center text-muted-foreground">{c.slice(3)}</div>)}
             {matrix.map((row, i) => (
               <div key={i} className="contents">
-                <div className="flex items-center pr-2 text-muted-foreground">{CLASSES[i].slice(3)}</div>
+                <div className="flex items-center pr-2 text-muted-foreground">{cls(i).slice(3)}</div>
                 {row.map((v, j) => {
                   const active = cell?.[0] === i && cell?.[1] === j;
                   const off = i !== j && v > 0;
@@ -77,16 +79,16 @@ function Confusion() {
           {cell ? (
             <>
               <div className="flex items-center gap-3">
-                <img src={EXAMPLES[CLASSES[cell[0]]]} alt="" className="h-20 w-20 rounded object-cover" />
+                <img src={EXAMPLES[cls(cell[0])]} alt="" className="h-20 w-20 rounded object-cover" />
                 <span className="font-mono text-xl">→</span>
-                <img src={EXAMPLES[CLASSES[cell[1]]]} alt="" className="h-20 w-20 rounded object-cover" />
+                <img src={EXAMPLES[cls(cell[1])]} alt="" className="h-20 w-20 rounded object-cover" />
               </div>
               <p className="mt-4 text-lg">
-                <b>{matrix[cell[0]][cell[1]]}</b> de {rowSum(cell[0])} imágenes de{" "}
-                <b>{CLASS_INFO[CLASSES[cell[0]]].name}</b> se predijeron como{" "}
-                <b>{CLASS_INFO[CLASSES[cell[1]]].name}</b>{" "}
+                <b>{at(cell[0], cell[1])}</b> de {rowSum(cell[0])} imágenes de{" "}
+                <b>{CLASS_INFO[cls(cell[0])].name}</b> se predijeron como{" "}
+                <b>{CLASS_INFO[cls(cell[1])].name}</b>{" "}
                 <span className="font-mono text-muted-foreground">
-                  ({((matrix[cell[0]][cell[1]] / rowSum(cell[0])) * 100).toFixed(1)}%)
+                  ({((at(cell[0], cell[1]) / rowSum(cell[0])) * 100).toFixed(1)}%)
                 </span>
               </p>
             </>

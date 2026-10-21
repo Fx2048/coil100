@@ -43,7 +43,8 @@ export const PARALLEL = [
 
 const diag = (n: number) => CLASSES.map((_, i) => CLASSES.map((_, j) => (i === j ? n : 0)));
 
-export const CONFUSION: Record<string, { title: string; matrix: number[][] }> = {
+export type ConfKey = "clasico_A" | "clasico_B" | "cnn_cpu_64" | "cnn_cpu_128" | "cnn_gpu_128";
+export const CONFUSION: Record<ConfKey, { title: string; matrix: number[][] }> = {
   clasico_A: { title: "Clásico RF · escenario A (fácil)", matrix: diag(12) },
   clasico_B: {
     title: "Clásico RF · escenario B (0–180° / 180–360°)",
@@ -88,7 +89,7 @@ export function toTensorData(rgba: Uint8ClampedArray, size = IMG_SIZE): Float32A
   const out = new Float32Array(3 * n);
   for (let i = 0; i < n; i++) {
     for (let c = 0; c < 3; c++) {
-      out[c * n + i] = (rgba[i * 4 + c] / 255 - MEAN[c]) / STD[c];
+      out[c * n + i] = ((rgba[i * 4 + c] ?? 0) / 255 - MEAN[c]!) / STD[c]!;
     }
   }
   return out;

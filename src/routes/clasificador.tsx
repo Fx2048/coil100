@@ -76,8 +76,8 @@ function Clasificador() {
       ctx.drawImage(img, 0, 0, IMG_SIZE, IMG_SIZE);
       const { data } = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE);
       const tensor = new ort.Tensor("float32", toTensorData(data), [1, 3, IMG_SIZE, IMG_SIZE]);
-      const out = await session.run({ [session.inputNames[0]]: tensor });
-      const logits = out[session.outputNames[0]].data as Float32Array;
+      const out = await session.run({ [session.inputNames[0]!]: tensor });
+      const logits = out[session.outputNames[0]!]!.data as Float32Array;
       const ms = performance.now() - t0;
       setResult({ probs: softmax(logits), ms });
     } catch (e) {
@@ -153,9 +153,9 @@ function Clasificador() {
           ) : (
             <>
               <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Predicción</p>
-              <h2 className="mt-1 text-3xl font-bold">{CLASS_INFO[CLASSES[top]].name}</h2>
+              <h2 className="mt-1 text-3xl font-bold">{CLASS_INFO[CLASSES[top]!].name}</h2>
               <p className="font-mono text-sm text-primary">
-                {CLASSES[top]} · {(result.probs[top] * 100).toFixed(1)}%
+                {CLASSES[top]} · {((result.probs[top] ?? 0) * 100).toFixed(1)}%
               </p>
               <div className="mt-4 inline-block rounded bg-foreground px-3 py-1 font-mono text-sm text-background">
                 {result.ms.toFixed(1)} ms
@@ -165,12 +165,12 @@ function Clasificador() {
                   <li key={c}>
                     <div className="flex justify-between text-sm">
                       <span><span className="font-mono text-xs text-muted-foreground">{c}</span> {CLASS_INFO[c].name}</span>
-                      <span className="font-mono">{(result.probs[i] * 100).toFixed(2)}%</span>
+                      <span className="font-mono">{((result.probs[i] ?? 0) * 100).toFixed(2)}%</span>
                     </div>
                     <div className="mt-1 h-2 rounded bg-muted">
                       <div
                         className={`h-full rounded transition-all ${i === top ? "bg-primary" : "bg-accent/60"}`}
-                        style={{ width: `${result.probs[i] * 100}%` }}
+                        style={{ width: `${(result.probs[i] ?? 0) * 100}%` }}
                       />
                     </div>
                   </li>

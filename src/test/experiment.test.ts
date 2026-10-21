@@ -13,7 +13,7 @@ describe("experiment helpers", () => {
     expect(t[1]).toBeCloseTo((0 - 0.456) / 0.224);
   });
   it("classic B confusion: 11 strawberries predicted as pepper", () => {
-    expect(CONFUSION.clasico_B.matrix[4][1]).toBe(11);
+    expect(CONFUSION.clasico_B.matrix[4]?.[1]).toBe(11);
   });
   it("GPU throughput is the highest", () => {
     const best = SCENARIOS.reduce((a, b) => (a.throughput > b.throughput ? a : b));

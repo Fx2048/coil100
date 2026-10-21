@@ -69,7 +69,7 @@ function Metricas() {
               <Tooltip
                 cursor={{ fill: "var(--muted)" }}
                 contentStyle={{ background: "var(--card)", border: "1px solid var(--border)", fontFamily: "JetBrains Mono" }}
-                formatter={(v: number) => [`${def.fmt(v)} ${def.unit}`, def.label]}
+                formatter={(v) => [`${def.fmt(Number(v))} ${def.unit}`, def.label]}
               />
               <Bar dataKey="value" radius={[3, 3, 0, 0]}>
                 {data.map((d) => (
