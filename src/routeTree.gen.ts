@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ClasificadorRouteImport } from './routes/clasificador'
 import { Route as ConfusionRouteImport } from './routes/confusion'
 import { Route as GaleriaRouteImport } from './routes/galeria'
 import { Route as MetricasRouteImport } from './routes/metricas'
@@ -18,6 +19,11 @@ import { Route as ParalelizacionRouteImport } from './routes/paralelizacion'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClasificadorRoute = ClasificadorRouteImport.update({
+  id: '/clasificador',
+  path: '/clasificador',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfusionRoute = ConfusionRouteImport.update({
@@ -43,6 +49,7 @@ const ParalelizacionRoute = ParalelizacionRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/clasificador': typeof ClasificadorRoute
   '/confusion': typeof ConfusionRoute
   '/galeria': typeof GaleriaRoute
   '/metricas': typeof MetricasRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/clasificador': typeof ClasificadorRoute
   '/confusion': typeof ConfusionRoute
   '/galeria': typeof GaleriaRoute
   '/metricas': typeof MetricasRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/clasificador': typeof ClasificadorRoute
   '/confusion': typeof ConfusionRoute
   '/galeria': typeof GaleriaRoute
   '/metricas': typeof MetricasRoute
@@ -65,12 +74,25 @@ export interface FileRoutesById {
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/confusion' | '/galeria' | '/metricas' | '/paralelizacion'
+  fullPaths:
+    | '/'
+    | '/clasificador'
+    | '/confusion'
+    | '/galeria'
+    | '/metricas'
+    | '/paralelizacion'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/confusion' | '/galeria' | '/metricas' | '/paralelizacion'
+  to:
+    | '/'
+    | '/clasificador'
+    | '/confusion'
+    | '/galeria'
+    | '/metricas'
+    | '/paralelizacion'
   id:
     | '__root__'
     | '/'
+    | '/clasificador'
     | '/confusion'
     | '/galeria'
     | '/metricas'
@@ -79,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  ClasificadorRoute: typeof ClasificadorRoute
   ConfusionRoute: typeof ConfusionRoute
   GaleriaRoute: typeof GaleriaRoute
   MetricasRoute: typeof MetricasRoute
@@ -92,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/clasificador': {
+      id: '/clasificador'
+      path: '/clasificador'
+      fullPath: '/clasificador'
+      preLoaderRoute: typeof ClasificadorRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confusion': {
@@ -127,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ClasificadorRoute: ClasificadorRoute,
   ConfusionRoute: ConfusionRoute,
   GaleriaRoute: GaleriaRoute,
   MetricasRoute: MetricasRoute,
