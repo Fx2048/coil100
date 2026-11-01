@@ -11,24 +11,30 @@ export const Route = createFileRoute("/clasificador")({
   head: () => ({
     meta: [
       { title: "Clasificador en vivo — COIL-100 Lab" },
-      { name: "description", content: "Prueba MobileNetV2 en tu navegador con onnxruntime-web: sube una imagen y ve las probabilidades por clase." },
+      { name: "description", content: "Prueba MobileNetV2 en tu navegador con onnxruntime-web: sube una imagen, toma una foto con tu cámara y ve las probabilidades por clase." },
       { property: "og:title", content: "Clasificador en vivo — COIL-100 Lab" },
-      { property: "og:description", content: "Inferencia ONNX directamente en el navegador sobre las 5 clases de COIL-100." },
+      { property: "og:description", content: "Inferencia ONNX directamente en el navegador sobre las 5 clases de COIL-100, con imagen subida o foto en vivo." },
     ],
   }),
   component: Clasificador,
 });
 
 type Result = { probs: number[]; ms: number };
+type Mode = "upload" | "camera";
 const ORT_VERSION = "1.30.0";
 
 function Clasificador() {
   const sessionRef = useRef<InferenceSession | null>(null);
   const ortRef = useRef<typeof import("onnxruntime-web") | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const snapCanvasRef = useRef<HTMLCanvasElement>(null);
+  const streamRef = useRef<MediaStream | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
   const [error, setError] = useState("");
   const [loadMs, setLoadMs] = useState(0);
+  const [mode, setMode] = useState<Mode>("upload");
+  const [camError, setCamError] = useState("");
   const [src, setSrc] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,7 +63,61 @@ function Clasificador() {
         }
       }
     })();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      stopCamera();
+    };
+  }, []);
+
+  const startCamera = async () => {
+    setCamError("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 1280 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play().catch(() => {});
+      }
+    } catch (e) {
+      console.error(e);
+      setCamError(
+        e instanceof DOMException && (e.name === "NotAllowedError" || e.name === "PermissionDeniedError")
+          ? "Permiso denegado: permite el acceso a la cámara en tu navegador e inténtalo de nuevo."
+          : "No se pudo acceder a la cámara. Comprueba que hay una conectada y que el sitio usa HTTPS.",
+      );
+      setMode("upload");
+    }
+  };
+
+  const stopCamera = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+  };
+
+  const switchMode = (m: Mode) => {
+    if (m === mode) return;
+    stopCamera();
+    setCamError("");
+    setMode(m);
+    if (m === "upload") setResult(null);
+  };
+
+  const capture = useCallback(() => {
+    const video = videoRef.current;
+    const snap = snapCanvasRef.current;
+    if (!video || !snap || !video.videoWidth) return;
+    const side = Math.min(video.videoWidth, video.videoHeight);
+    const sx = (video.videoWidth - side) / 2;
+    const sy = (video.videoHeight - side) / 2;
+    snap.width = IMG_SIZE;
+    snap.height = IMG_SIZE;
+    const ctx = snap.getContext("2d")!;
+    ctx.drawImage(video, sx, sy, side, side, 0, 0, IMG_SIZE, IMG_SIZE);
+    setResult(null);
+    setSrc(snap.toDataURL("image/jpeg", 0.92));
   }, []);
 
   const classify = useCallback(async (url: string) => {
@@ -103,7 +163,7 @@ function Clasificador() {
   return (
     <div>
       <PageHeader kicker="Demo · onnxruntime-web" title="Clasificador en vivo">
-        MobileNetV2 (128×128) ejecutándose en tu navegador. La imagen nunca sale de tu equipo.
+        MobileNetV2 (128×128) ejecutándose en tu navegador. La imagen nunca sale de tu equipo: puedes subirla o tomar una foto con tu cámara.
       </PageHeader>
 
       <div className="mb-6 font-mono text-xs">
@@ -112,43 +172,102 @@ function Clasificador() {
         {status === "error" && <span className="text-destructive">● No se pudo cargar el modelo: {error}</span>}
       </div>
 
+      <div className="mb-4 flex gap-2">
+        <button
+          onClick={() => switchMode("upload")}
+          className={`rounded px-4 py-2 text-sm font-medium transition-colors ${mode === "upload" ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}
+        >
+          Subir imagen
+        </button>
+        <button
+          onClick={() => { switchMode("camera"); void startCamera(); }}
+          className={`rounded px-4 py-2 text-sm font-medium transition-colors ${mode === "camera" ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}
+        >
+          📷 Cámara en vivo
+        </button>
+      </div>
+
+      {mode === "camera" && camError && (
+        <p className="mb-4 rounded border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{camError}</p>
+      )}
+
       <div className="grid gap-8 lg:grid-cols-2">
         <div>
-          <label
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}
-            className="flex aspect-square cursor-pointer flex-col items-center justify-center overflow-hidden rounded border-2 border-dashed border-border bg-card transition-colors hover:border-primary"
-          >
-            {src ? (
-              <img src={src} alt="Imagen a clasificar" className="h-full w-full object-contain" />
-            ) : (
-              <div className="p-6 text-center">
-                <p className="text-lg font-medium">Arrastra una imagen o pulsa para elegir</p>
-                <p className="mt-1 text-sm text-muted-foreground">JPG, PNG o WEBP</p>
-              </div>
-            )}
-            <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
-          </label>
-          <p className="mt-4 text-sm font-medium">O prueba con un ejemplo:</p>
-          <div className="mt-2 grid grid-cols-5 gap-2">
-            {CLASSES.map((c) => (
-              <button
-                key={c}
-                onClick={() => { setResult(null); setSrc(EXAMPLES[c]); }}
-                className={`overflow-hidden rounded border-2 ${src === EXAMPLES[c] ? "border-primary" : "border-transparent hover:border-border"}`}
-                aria-label={`Ejemplo ${CLASS_INFO[c].name}`}
+          {mode === "upload" ? (
+            <>
+              <label
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); onFile(e.dataTransfer.files[0]); }}
+                className="flex aspect-square cursor-pointer flex-col items-center justify-center overflow-hidden rounded border-2 border-dashed border-border bg-card transition-colors hover:border-primary"
               >
-                <img src={EXAMPLES[c]} alt={CLASS_INFO[c].name} className="aspect-square w-full object-cover" />
-              </button>
-            ))}
-          </div>
+                {src ? (
+                  <img src={src} alt="Imagen a clasificar" className="h-full w-full object-contain" />
+                ) : (
+                  <div className="p-6 text-center">
+                    <p className="text-lg font-medium">Arrastra una imagen o pulsa para elegir</p>
+                    <p className="mt-1 text-sm text-muted-foreground">JPG, PNG o WEBP</p>
+                  </div>
+                )}
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
+              </label>
+              <p className="mt-4 text-sm font-medium">O prueba con un ejemplo:</p>
+              <div className="mt-2 grid grid-cols-5 gap-2">
+                {CLASSES.map((c) => (
+                  <button
+                    key={c}
+                    onClick={() => { setResult(null); setSrc(EXAMPLES[c]); }}
+                    className={`overflow-hidden rounded border-2 ${src === EXAMPLES[c] ? "border-primary" : "border-transparent hover:border-border"}`}
+                    aria-label={`Ejemplo ${CLASS_INFO[c].name}`}
+                  >
+                    <img src={EXAMPLES[c]} alt={CLASS_INFO[c].name} className="aspect-square w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="relative aspect-square overflow-hidden rounded border-2 border-border bg-card">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`h-full w-full object-cover ${camError ? "hidden" : ""}`}
+                />
+                {camError && (
+                  <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
+                    Sin señal de cámara
+                  </div>
+                )}
+              </div>
+              <div className="mt-3 flex items-center gap-3">
+                <button
+                  onClick={capture}
+                  disabled={!!camError}
+                  className="rounded bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
+                >
+                  ⦿ Capturar y clasificar
+                </button>
+                <button
+                  onClick={() => { stopCamera(); void startCamera(); }}
+                  className="rounded border border-border px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground"
+                >
+                  Reiniciar cámara
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-muted-foreground">
+                Si la imagen capturada sale borrosa, sostén el objeto firme y con buena luz antes de capturar.
+              </p>
+            </>
+          )}
           <canvas ref={canvasRef} width={IMG_SIZE} height={IMG_SIZE} className="hidden" />
+          <canvas ref={snapCanvasRef} className="hidden" />
         </div>
 
         <div className="rounded border border-border bg-card p-6">
           {!result ? (
             <p className="text-muted-foreground">
-              {busy ? "Clasificando…" : "Elige una imagen para ver la predicción."}
+              {busy ? "Clasificando…" : mode === "camera" ? "Toma una foto del objeto para ver la predicción." : "Elige una imagen para ver la predicción."}
             </p>
           ) : (
             <>
@@ -177,7 +296,7 @@ function Clasificador() {
                 ))}
               </ul>
               <p className="mt-6 text-xs text-muted-foreground">
-                El modelo solo conoce estas 5 clases: con cualquier otra imagen elegirá la más parecida.
+                El modelo solo conoce estas 5 clases: con cualquier otra imagen (o una foto en vivo) elegirá la más parecida.
                 El tiempo incluye preprocesado e inferencia.
               </p>
             </>
