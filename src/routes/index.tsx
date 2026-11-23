@@ -1,90 +1,138 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { PageHeader } from "@/components/SiteNav";
-import { SCENARIOS, CLASSES, CLASS_INFO } from "@/lib/experiment";
-import { EXAMPLES } from "@/lib/examples";
+import { Button } from "@/components/ui/button";
+import { BATCH_SIZES, CLASSES, CLASS_INFO, ENVIRONMENT, SCENARIOS, type Scenario } from "@/lib/experiment";
+import { EXAMPLES, OVERVIEW_URL } from "@/lib/examples";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "COIL-100 Lab — Resumen del experimento" },
-      { name: "description", content: "Clásico (Random Forest + HOG/LBP) frente a MobileNetV2 en CPU y GPU sobre 5 clases de COIL-100." },
-      { property: "og:title", content: "COIL-100 Lab — Resumen del experimento" },
-      { property: "og:description", content: "Comparativa de precisión, latencia, throughput y memoria entre visión clásica y deep learning." },
+      { title: "COIL-100 Lab — Experimento de visión por computador" },
+      { name: "description", content: "Explora el nuevo benchmark COIL-100: cinco objetos, dos particiones por ángulo y la comparación entre Random Forest y MobileNetV2." },
+      { property: "og:title", content: "COIL-100 Lab — Experimento de visión por computador" },
+      { property: "og:description", content: "Cinco objetos del COIL-100 evaluados con ángulos conocidos y no vistos, en CPU y GPU." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
 });
 
-function Stat({ value, label, sub }: { value: string; label: string; sub?: string }) {
-  return (
-    <div className="border-l-2 border-primary pl-4">
-      <div className="font-mono text-3xl font-bold">{value}</div>
-      <div className="text-sm font-medium">{label}</div>
-      {sub && <div className="text-xs text-muted-foreground">{sub}</div>}
-    </div>
-  );
-}
-
 function Index() {
-  const classicB = SCENARIOS.find((s) => s.id === "clasico_B")!;
-  const gpu = SCENARIOS.find((s) => s.id === "cnn_gpu_128")!;
+  const [split, setSplit] = useState<"A" | "B">("B");
+  const classic = SCENARIOS.find((scenario) => scenario.family === "Clásico" && scenario.split === split);
+  const cnn = SCENARIOS.find((scenario) => scenario.id === "cnn_gpu_128");
+  const gpuBatch = BATCH_SIZES.find((result) => result.device === "GPU" && result.batchSize === 32);
+
   return (
     <div>
-      <PageHeader kicker="Experimento · Kaggle · COIL-100" title="¿Visión clásica o deep learning?">
-        Clasificamos 5 objetos de COIL-100 vistos desde ángulos nunca vistos en entrenamiento
-        (train 0–175°, test 180–355°) con un Random Forest sobre HOG + LBP + histogramas HSV y con
-        MobileNetV2 por transfer learning.
-      </PageHeader>
-
-      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat value={`${(classicB.accuracy * 100).toFixed(1)}%`} label="Accuracy clásico (B)" sub="falla en la fresa" />
-        <Stat value="100%" label="Accuracy MobileNetV2" sub="128×128, CPU y GPU" />
-        <Stat value={`${gpu.latency.toFixed(1)} ms`} label="Latencia GPU" sub={`${gpu.throughput.toFixed(0)} img/s`} />
-        <Stat value="1.99×" label="Speedup 4 núcleos" sub="extracción de features" />
-      </div>
-
-      <section className="mt-14 grid gap-10 md:grid-cols-2">
-        <div>
-          <h2 className="text-2xl font-bold">Enfoque clásico</h2>
-          <p className="mt-2 text-muted-foreground">
-            Imagen a 128×128 → histogramas HSV (96) + HOG (9 orient., celdas 16×16) + LBP uniforme
-            (10) = <span className="font-mono text-foreground">1 870 features</span>. Random Forest
-            de 100 árboles. Ligero (~300 MB RAM) pero sensible a cambios de punto de vista.
+      <section className="grid items-center gap-7 lg:grid-cols-[0.92fr_1.08fr] lg:gap-10">
+        <div className="py-2">
+          <p className="font-mono text-[11px] uppercase text-primary">COIL-100 · Experimento reproducible · Kaggle</p>
+          <h1 className="mt-4 max-w-2xl text-4xl font-bold leading-[1.05] sm:text-5xl lg:text-[3.35rem]">
+            Cinco objetos.<br />
+            <span className="text-primary">Ángulos que no se vieron.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-muted-foreground">
+            Comparamos Random Forest con HOG + LBP y MobileNetV2. El reto: reconocer los mismos objetos desde vistas reservadas para la prueba.
           </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild>
+              <Link to="/metricas">Explorar resultados</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link to="/clasificador">Abrir clasificador</Link>
+            </Button>
+          </div>
+          <p className="mt-5 font-mono text-[11px] text-muted-foreground">No es detección ni reconocimiento de objetos abiertos.</p>
         </div>
-        <div>
-          <h2 className="text-2xl font-bold">Deep Learning</h2>
-          <p className="mt-2 text-muted-foreground">
-            MobileNetV2 preentrenado en ImageNet, última capa sustituida por 5 salidas. 8 épocas,
-            Adam lr=1e-4, <span className="font-mono text-foreground">2.23 M parámetros</span>{" "}
-            (~8.5 MB). Evaluado en 64×64 y 128×128, en CPU y GPU.
-          </p>
-        </div>
+        <figure className="relative overflow-hidden border border-border bg-card">
+          <img src={OVERVIEW_URL} alt="Vista de referencia de los 100 objetos del dataset COIL-100" className="block aspect-[1.12/1] w-full object-cover" />
+          <figcaption className="absolute inset-x-0 bottom-0 flex flex-wrap items-center justify-between gap-2 bg-foreground/90 px-4 py-3 font-mono text-[10px] uppercase text-background sm:px-5">
+            <span>COIL-100 · vista de referencia</span>
+            <span>100 objetos / 7 200 imágenes</span>
+          </figcaption>
+        </figure>
       </section>
 
-      <section className="mt-14">
-        <h2 className="text-2xl font-bold">Las 5 clases</h2>
-        <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-5">
-          {CLASSES.map((c) => (
-            <figure key={c} className="overflow-hidden rounded border border-border bg-card">
-              <img src={EXAMPLES[c]} alt={CLASS_INFO[c].name} className="aspect-square w-full object-cover" />
-              <figcaption className="p-2 text-sm">
-                <span className="font-mono text-xs text-primary">{c}</span>
-                <div className="font-medium">{CLASS_INFO[c].name}</div>
+      <section aria-label="Indicadores del experimento" className="mt-9 grid grid-cols-2 border-y border-border sm:grid-cols-4">
+        <Stat value={`${((classic?.accuracy ?? 0) * 100).toFixed(1)}%`} label={`RF · escenario ${split}`} note={split === "B" ? "ángulos no vistos" : "vistas intercaladas"} />
+        <Stat value={`${((cnn?.accuracy ?? 0) * 100).toFixed(0)}%`} label="MobileNetV2 · 128 px" note="CPU y GPU · escenario B" />
+        <Stat value={`${(cnn?.latency ?? 0).toFixed(2)} ms`} label="Latencia GPU" note={`${(cnn?.throughput ?? 0).toFixed(1)} imágenes/s`} />
+        <Stat value={`${(gpuBatch?.throughput ?? 0).toFixed(0)}`} label="Imágenes/s · lote 32" note="MobileNetV2 · GPU" />
+      </section>
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase text-muted-foreground">Partición para comparar el enfoque clásico</p>
+          <div className="mt-2 flex gap-2">
+            <Button size="sm" variant={split === "A" ? "default" : "outline"} onClick={() => setSplit("A")}>A · intercalada</Button>
+            <Button size="sm" variant={split === "B" ? "default" : "outline"} onClick={() => setSplit("B")}>B · ángulos reservados</Button>
+          </div>
+        </div>
+        <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
+          En B se entrena con 0–175° y se prueba con 180–355°. Cada modelo se evalúa con las mismas cinco clases.
+        </p>
+      </div>
+
+      <section className="mt-12 border-t border-border pt-7">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="font-mono text-[10px] uppercase text-primary">Muestras del experimento</p>
+            <h2 className="mt-1 text-2xl font-bold">Cinco clases seleccionadas</h2>
+          </div>
+          <Button asChild variant="ghost" size="sm"><Link to="/galeria">Ver galería completa →</Link></Button>
+        </div>
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+          {CLASSES.map((classId) => (
+            <figure key={classId} className="overflow-hidden border border-border bg-card">
+              <img src={EXAMPLES[classId]} alt={CLASS_INFO[classId].name} className="aspect-square w-full object-cover" />
+              <figcaption className="border-t border-border px-3 py-2">
+                <span className="font-mono text-[10px] text-primary">{classId}</span>
+                <div className="text-sm font-medium">{CLASS_INFO[classId].name}</div>
               </figcaption>
             </figure>
           ))}
         </div>
       </section>
 
-      <div className="mt-14 flex flex-wrap gap-3">
-        <Link to="/metricas" className="rounded bg-foreground px-5 py-2.5 font-medium text-background hover:opacity-90">
-          Ver métricas
-        </Link>
-        <Link to="/clasificador" className="rounded bg-primary px-5 py-2.5 font-medium text-primary-foreground hover:opacity-90">
-          Probar el clasificador en vivo
-        </Link>
+      <section className="mt-12 grid gap-6 border-y border-border py-7 md:grid-cols-3">
+        <Finding title="El ángulo importa">
+          El Random Forest acierta al 100% con vistas intercaladas; en B baja a 93.9% cuando los ángulos de prueba no aparecen en entrenamiento.
+        </Finding>
+        <Finding title="Más resolución, más detalle">
+          MobileNetV2 alcanza 100% a 128×128. A 64×64 conserva 98.9% y registra dos errores en las 180 imágenes de prueba.
+        </Finding>
+        <Finding title="El lote cambia el ritmo">
+          En GPU, procesar 32 imágenes por lote alcanza {gpuBatch?.throughput.toFixed(0) ?? "—"} imágenes/s; la evaluación imagen a imagen mide 137.8 imágenes/s.
+        </Finding>
+      </section>
+
+      <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 font-mono text-[10px] uppercase text-muted-foreground">
+        <span>{ENVIRONMENT.logicalCpus} CPU lógicas · {ENVIRONMENT.physicalCpus} físicas</span>
+        <span>{ENVIRONMENT.ramGb} GB RAM</span>
+        <span>{ENVIRONMENT.gpu}</span>
       </div>
+    </div>
+  );
+}
+
+function Stat({ value, label, note }: { value: string; label: string; note: string }) {
+  return (
+    <div className="border-r border-border px-3 py-4 first:pl-0 last:border-r-0 sm:px-5">
+      <div className="font-mono text-2xl font-bold tabular-nums sm:text-3xl">{value}</div>
+      <div className="mt-1 text-xs font-semibold sm:text-sm">{label}</div>
+      <div className="mt-1 text-[11px] text-muted-foreground">{note}</div>
+    </div>
+  );
+}
+
+function Finding({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="border-l-2 border-primary pl-4">
+      <h3 className="font-mono text-xs uppercase">{title}</h3>
+      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{children}</p>
     </div>
   );
 }

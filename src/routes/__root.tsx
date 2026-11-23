@@ -121,11 +121,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <SiteNav />
-      <main className="mx-auto max-w-6xl px-4 py-12">
+      <main className="mx-auto max-w-7xl px-4 py-9 sm:px-6 lg:py-12">
         <Outlet />
       </main>
-      <footer className="border-t border-border py-6 text-center font-mono text-xs text-muted-foreground">
-        COIL-100 · 5 clases · Random Forest vs MobileNetV2
+      <footer className="border-t border-border bg-card px-4 py-5 sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 font-mono text-[10px] uppercase text-muted-foreground">
+          <span>COIL-100 · 5 clases seleccionadas</span>
+          <span>Random Forest · MobileNetV2 · CUDA</span>
+        </div>
       </footer>
     </QueryClientProvider>
   );
