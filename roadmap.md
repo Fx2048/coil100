@@ -1,0 +1,4 @@
+- [ ] Rediseñar navegación y páginas del laboratorio con una interfaz adaptable.
+- [ ] Actualizar métricas, matriz de confusión, paralelización y comparativas por lote según Nuevo_code.ipynb.
+- [ ] Validar pruebas, metadatos de páginas y vistas de escritorio/móvil; corregir lo necesario.
+- [ ] Revisar el alcance final y guardar los cambios en un commit.
