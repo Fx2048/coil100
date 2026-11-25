@@ -3,7 +3,6 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { PageHeader } from "@/components/SiteNav";
 import { Button } from "@/components/ui/button";
-import { BATCH_SIZES, ENVIRONMENT, SCENARIOS, type Scenario } from "@/lib/experiment";
 import { BATCH_SIZES, ENVIRONMENT, ONNX_BENCHMARK, SCENARIOS, type Scenario } from "@/lib/experiment";
 
 export const Route = createFileRoute("/metricas")({
