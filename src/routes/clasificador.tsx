@@ -5,8 +5,6 @@ import { PageHeader } from "@/components/SiteNav";
 import { Button } from "@/components/ui/button";
 import { CLASSES, CLASS_INFO, IMG_SIZE, softmax, toTensorData } from "@/lib/experiment";
 import { EXAMPLES } from "@/lib/examples";
-import modelAsset from "@/assets/cnn_mobilenet.onnx.asset.json";
-import dataAsset from "@/assets/cnn_mobilenet.onnx.data.asset.json";
 
 export const Route = createFileRoute("/clasificador")({
   head: () => ({
@@ -49,10 +47,10 @@ function Clasificador() {
         const t0 = performance.now();
         const ort = await import("onnxruntime-web");
         ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`;
-        const session = await ort.InferenceSession.create(modelAsset.url, {
-          executionProviders: ["wasm"],
-          externalData: [{ path: "cnn_mobilenet.onnx.data", data: dataAsset.url }],
-        });
+        const session = await ort.InferenceSession.create("/mobilenet_128_single.onnx", {
+  executionProviders: ["wasm"],
+});
+
         if (cancelled) return;
         ortRef.current = ort;
         sessionRef.current = session;
