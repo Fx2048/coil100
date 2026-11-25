@@ -132,8 +132,10 @@ function Confusion() {
           </p>
           <p className="mt-3 text-muted-foreground">
             MobileNetV2 a 128×128 clasifica correctamente las cinco clases en este conjunto de prueba. A
-            64×64 quedan dos errores: una taza y una fresa se predicen como pimiento. La matriz permite
-            comparar esos resultados con cada clase por separado.
+64×64 registra cuatro errores: cuatro fresas se predicen erróneamente como pimiento (recall de
+la fresa 88.9% y precisión del pimiento 90.0%), mientras que la taza se clasifica al 100%.
+La matriz permite comparar esos resultados con cada clase por separado.
+
           </p>
         </div>
       </section>
