@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { InferenceSession } from "onnxruntime-web";
 import { PageHeader } from "@/components/SiteNav";
+import { Button } from "@/components/ui/button";
 import { CLASSES, CLASS_INFO, IMG_SIZE, softmax, toTensorData } from "@/lib/experiment";
 import { EXAMPLES } from "@/lib/examples";
 import modelAsset from "@/assets/cnn_mobilenet.onnx.asset.json";
@@ -14,6 +15,8 @@ export const Route = createFileRoute("/clasificador")({
       { name: "description", content: "Prueba MobileNetV2 en tu navegador con onnxruntime-web: sube una imagen, toma una foto con tu cámara y ve las probabilidades por clase." },
       { property: "og:title", content: "Clasificador en vivo — COIL-100 Lab" },
       { property: "og:description", content: "Inferencia ONNX directamente en el navegador sobre las 5 clases de COIL-100, con imagen subida o foto en vivo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Clasificador,
@@ -114,7 +117,8 @@ function Clasificador() {
     const sy = (video.videoHeight - side) / 2;
     snap.width = IMG_SIZE;
     snap.height = IMG_SIZE;
-    const ctx = snap.getContext("2d")!;
+    const ctx = snap.getContext("2d");
+    if (!ctx) return;
     ctx.drawImage(video, sx, sy, side, side, 0, 0, IMG_SIZE, IMG_SIZE);
     setResult(null);
     setSrc(snap.toDataURL("image/jpeg", 0.92));
@@ -132,12 +136,18 @@ function Clasificador() {
       img.src = url;
       await img.decode();
       const t0 = performance.now();
-      const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("No se pudo preparar el área de imagen.");
       ctx.drawImage(img, 0, 0, IMG_SIZE, IMG_SIZE);
       const { data } = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE);
       const tensor = new ort.Tensor("float32", toTensorData(data), [1, 3, IMG_SIZE, IMG_SIZE]);
-      const out = await session.run({ [session.inputNames[0]!]: tensor });
-      const logits = out[session.outputNames[0]!]!.data as Float32Array;
+      const inputName = session.inputNames[0];
+      const outputName = session.outputNames[0];
+      if (!inputName || !outputName) throw new Error("El modelo no contiene una entrada o salida válida.");
+      const out = await session.run({ [inputName]: tensor });
+      const output = out[outputName];
+      if (!output) throw new Error("El modelo no devolvió una predicción.");
+      const logits = output.data as Float32Array;
       const ms = performance.now() - t0;
       setResult({ probs: softmax(logits), ms });
     } catch (e) {
@@ -159,6 +169,7 @@ function Clasificador() {
   };
 
   const top = result ? result.probs.indexOf(Math.max(...result.probs)) : -1;
+  const topClass = top >= 0 ? CLASSES[top] : undefined;
 
   return (
     <div>
@@ -172,19 +183,25 @@ function Clasificador() {
         {status === "error" && <span className="text-destructive">● No se pudo cargar el modelo: {error}</span>}
       </div>
 
-      <div className="mb-4 flex gap-2">
-        <button
+      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Modo de entrada">
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === "upload" ? "default" : "outline"}
+          aria-pressed={mode === "upload"}
           onClick={() => switchMode("upload")}
-          className={`rounded px-4 py-2 text-sm font-medium transition-colors ${mode === "upload" ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}
         >
           Subir imagen
-        </button>
-        <button
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant={mode === "camera" ? "default" : "outline"}
+          aria-pressed={mode === "camera"}
           onClick={() => { switchMode("camera"); void startCamera(); }}
-          className={`rounded px-4 py-2 text-sm font-medium transition-colors ${mode === "camera" ? "bg-foreground text-background" : "border border-border text-muted-foreground hover:text-foreground"}`}
         >
-          📷 Cámara en vivo
-        </button>
+          Cámara en vivo
+        </Button>
       </div>
 
       {mode === "camera" && camError && (
@@ -213,14 +230,18 @@ function Clasificador() {
               <p className="mt-4 text-sm font-medium">O prueba con un ejemplo:</p>
               <div className="mt-2 grid grid-cols-5 gap-2">
                 {CLASSES.map((c) => (
-                  <button
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
                     key={c}
                     onClick={() => { setResult(null); setSrc(EXAMPLES[c]); }}
-                    className={`overflow-hidden rounded border-2 ${src === EXAMPLES[c] ? "border-primary" : "border-transparent hover:border-border"}`}
+                  aria-pressed={src === EXAMPLES[c]}
                     aria-label={`Ejemplo ${CLASS_INFO[c].name}`}
+                  className={`h-auto min-w-0 overflow-hidden rounded-none p-0 ${src === EXAMPLES[c] ? "ring-2 ring-primary" : "opacity-75 hover:opacity-100"}`}
                   >
                     <img src={EXAMPLES[c]} alt={CLASS_INFO[c].name} className="aspect-square w-full object-cover" />
-                  </button>
+                </Button>
                 ))}
               </div>
             </>
@@ -241,19 +262,22 @@ function Clasificador() {
                 )}
               </div>
               <div className="mt-3 flex items-center gap-3">
-                <button
+                <Button
+                  type="button"
+                  size="sm"
                   onClick={capture}
                   disabled={!!camError}
-                  className="rounded bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition-opacity disabled:opacity-40"
                 >
-                  ⦿ Capturar y clasificar
-                </button>
-                <button
+                  Capturar y clasificar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
                   onClick={() => { stopCamera(); void startCamera(); }}
-                  className="rounded border border-border px-4 py-2.5 text-sm text-muted-foreground hover:text-foreground"
                 >
                   Reiniciar cámara
-                </button>
+                </Button>
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
                 Si la imagen capturada sale borrosa, sostén el objeto firme y con buena luz antes de capturar.
@@ -265,16 +289,16 @@ function Clasificador() {
         </div>
 
         <div className="rounded border border-border bg-card p-6">
-          {!result ? (
+          {!result || !topClass ? (
             <p className="text-muted-foreground">
               {busy ? "Clasificando…" : mode === "camera" ? "Toma una foto del objeto para ver la predicción." : "Elige una imagen para ver la predicción."}
             </p>
           ) : (
             <>
               <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Predicción</p>
-              <h2 className="mt-1 text-3xl font-bold">{CLASS_INFO[CLASSES[top]!].name}</h2>
+              <h2 className="mt-1 text-3xl font-bold">{CLASS_INFO[topClass].name}</h2>
               <p className="font-mono text-sm text-primary">
-                {CLASSES[top]} · {((result.probs[top] ?? 0) * 100).toFixed(1)}%
+                {topClass} · {((result.probs[top] ?? 0) * 100).toFixed(1)}%
               </p>
               <div className="mt-4 inline-block rounded bg-foreground px-3 py-1 font-mono text-sm text-background">
                 {result.ms.toFixed(1)} ms

@@ -40,6 +40,15 @@ describe("experiment helpers", () => {
     expect(fourProcesses?.speedup).toBe(1.9346);
     expect(fourProcesses?.sameFeatures).toBe(true);
   });
+  it("preserves the notebook GPU batch-32 speed and the 64px confusion count", () => {
+    const gpuBatch32 = BATCH_SIZES.find((result) => result.device === "GPU" && result.batchSize === 32);
+    const smallMatrix = CONFUSION.cnn_cpu_64.matrix;
+    const errors = smallMatrix.reduce((sum, row, i) => sum + row.reduce((rowErrors, value, j) => rowErrors + (i === j ? 0 : value), 0), 0);
+    expect(gpuBatch32?.totalTime).toBe(0.3236);
+    expect(gpuBatch32?.latency).toBe(1.7977);
+    expect(errors).toBe(2);
+    expect(CONFUSION.cnn_gpu_128.matrix[4]?.[4]).toBe(36);
+  });
   it("summarizes the hardware used in the new notebook", () => {
     expect(ENVIRONMENT.logicalCpus).toBe(4);
     expect(ENVIRONMENT.physicalCpus).toBe(2);
