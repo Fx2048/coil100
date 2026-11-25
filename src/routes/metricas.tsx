@@ -4,6 +4,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, ResponsiveContainer, Toolti
 import { PageHeader } from "@/components/SiteNav";
 import { Button } from "@/components/ui/button";
 import { BATCH_SIZES, ENVIRONMENT, SCENARIOS, type Scenario } from "@/lib/experiment";
+import { BATCH_SIZES, ENVIRONMENT, ONNX_BENCHMARK, SCENARIOS, type Scenario } from "@/lib/experiment";
 
 export const Route = createFileRoute("/metricas")({
   head: () => ({
@@ -88,6 +89,31 @@ function Metricas() {
         <MetricStat value={`${(gpu128?.latency ?? 0).toFixed(2)} ms`} label="Latencia GPU" detail="128 px · imagen a imagen" />
         <MetricStat value={`${(bestGpuBatch?.throughput ?? 0).toFixed(0)} img/s`} label="GPU · lote 32" detail="máximo throughput por lote" />
       </section>
+
+
+      <section className="mt-8 border-y border-border bg-card p-5">
+  <h2 className="text-xl font-bold">Optimización con ONNX Runtime CPU</h2>
+  <p className="mt-1 text-sm text-muted-foreground">
+    Comparativa en CPU (escenario B): PyTorch nativo vs. ONNX Runtime (5 repeticiones).
+  </p>
+  <div className="mt-4 grid gap-4 sm:grid-cols-3">
+    <div className="border border-border p-3">
+      <span className="text-xs text-muted-foreground uppercase font-mono">Speedup ONNX</span>
+      <p className="text-2xl font-bold font-mono text-primary">{ONNX_BENCHMARK.speedup}×</p>
+      <p className="text-xs text-muted-foreground mt-1">-{ONNX_BENCHMARK.latencyReductionPercent}% de latencia</p>
+    </div>
+    <div className="border border-border p-3">
+      <span className="text-xs text-muted-foreground uppercase font-mono">Throughput ONNX</span>
+      <p className="text-2xl font-bold font-mono">{ONNX_BENCHMARK.onnxCpu.throughput.toFixed(1)} img/s</p>
+      <p className="text-xs text-muted-foreground mt-1">vs {ONNX_BENCHMARK.pytorchCpu.throughput.toFixed(1)} img/s en PyTorch</p>
+    </div>
+    <div className="border border-border p-3">
+      <span className="text-xs text-muted-foreground uppercase font-mono">Latencia media</span>
+      <p className="text-2xl font-bold font-mono">{ONNX_BENCHMARK.onnxCpu.latency.toFixed(2)} ms</p>
+      <p className="text-xs text-muted-foreground mt-1">vs {ONNX_BENCHMARK.pytorchCpu.latency.toFixed(2)} ms en PyTorch</p>
+    </div>
+  </div>
+</section>
 
       <section className="mt-8" aria-labelledby="scenario-metrics-heading">
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
