@@ -64,7 +64,8 @@ const tooltipStyle = {
 
 function Metricas() {
   const [metricKey, setMetricKey] = useState<MetricKey>("accuracy");
-  const activeMetric = METRICS.find((metric) => metric.key === metricKey) ?? METRICS[0];
+  const activeMetric = METRICS.find((metric) => metric.key === metricKey) ?? METRICS.find((metric) => metric.key === "accuracy");
+  if (!activeMetric) return null;
   const chartData = SCENARIOS.map((scenario) => ({
     name: shortName(scenario),
     value: activeMetric.read(scenario),
