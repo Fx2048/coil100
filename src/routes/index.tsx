@@ -102,7 +102,7 @@ function Index() {
           El Random Forest acierta al 100% con vistas intercaladas; en B baja a 93.9% cuando los ángulos de prueba no aparecen en entrenamiento.
         </Finding>
         <Finding title="Más resolución, más detalle">
-          MobileNetV2 alcanza 100% a 128×128. A 64×64 conserva 98.9% y registra dos errores en las 180 imágenes de prueba.
+  MobileNetV2 alcanza 100% a 128×128. A 64×64 conserva 97.8% y registra cuatro errores en las 180 imágenes de prueba.
         </Finding>
         <Finding title="El lote cambia el ritmo">
           En GPU, procesar 32 imágenes por lote alcanza {gpuBatch?.throughput.toFixed(0) ?? "—"} imágenes/s; la evaluación imagen a imagen mide 137.8 imágenes/s.
