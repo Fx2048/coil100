@@ -136,7 +136,18 @@ function Clasificador() {
       const t0 = performance.now();
       const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) throw new Error("No se pudo preparar el área de imagen.");
-      ctx.drawImage(img, 0, 0, IMG_SIZE, IMG_SIZE);
+      // 1. Obtener dimensiones reales de la imagen
+      const w = img.naturalWidth || img.width;
+      const h = img.naturalHeight || img.height;
+
+      // 2. Determinar el lado menor para el recorte cuadrado
+      const side = Math.min(w, h);
+      const sx = (w - side) / 2;
+      const sy = (h - side) / 2;
+
+      // 3. Limpiar canvas previo y dibujar el recorte central escalado a 128x128
+      ctx.clearRect(0, 0, IMG_SIZE, IMG_SIZE);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, IMG_SIZE, IMG_SIZE);
       const { data } = ctx.getImageData(0, 0, IMG_SIZE, IMG_SIZE);
       const tensor = new ort.Tensor("float32", toTensorData(data), [1, 3, IMG_SIZE, IMG_SIZE]);
       const inputName = session.inputNames[0];
